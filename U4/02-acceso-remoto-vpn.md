@@ -1,4 +1,4 @@
-## Parte 0 · La red del laboratorio
+<img width="620" height="77" alt="image" src="https://github.com/user-attachments/assets/45142f51-9d4f-4a92-bbb8-a76eeb4bd8fd" />## Parte 0 · La red del laboratorio
 ### 0.1 Adaptadores en VirtualBox
 Cada VM conserva el adaptador que ya usabas (NAT o solo anfitrión). Lo llamamos gestión: sirve para instalar paquetes y pasar ficheros. Añade estos adaptadores de tipo Red interna:
 
@@ -506,6 +506,141 @@ ssh srv-hmi@10.0.20.20
 Desde la maquina Cliente se ha establecido una conexion SSH con srv-hmi mediante la direccion 10.0.20.20. El acceso se ha realizado correctamente utilizando las credenciales del usuario del servidor. Esta prueba confirma que el cliente puede utilizar el servicio SSH del HMI a traves del tunel VPN, mientras los adaptadores de gestion permanecen desconectados.
 
 ## Parte 6 · Pruebas de ataque y defensa
+
+### 6.1 La ruta no es un control de acceso
+Paso 1. Comprobar que no podemos acceder a srv-ca
+
+1. Encender srv-ca
+Para comprobar correctamente que el cortafuegos bloquea el acceso a srv-ca, encenderemos esa maquina antes de hacer la prueba
+
+<img width="620" height="77" alt="image" src="https://github.com/user-attachments/assets/defe2c85-aac4-4a3a-9f17-5c16f4b6cd08" />
+
+3. Probar desde el Cliente
+el ping debe fallar porque el cortafuegos de dmz-vpn solo permite acceder al HMI
+
+<img width="695" height="140" alt="image" src="https://github.com/user-attachments/assets/db0d523d-1a62-4cee-a568-e18b3bd2bc5b" />
+
+comprobar los puertos con Nmap
+
+<img width="576" height="332" alt="image" src="https://github.com/user-attachments/assets/8e8f2c10-92d1-4372-b8e5-f82c2ae97e56" />
+
+Parte 6.1 - Ultima prueba: añadir una ruta manualç
+
+<img width="650" height="191" alt="image" src="https://github.com/user-attachments/assets/2c71e561-ff25-468e-bac7-46e8d48b5dfe" />
+
+Desde el Cliente conectado a la VPN se ha comprobado que el acceso a srv-ca (10.0.20.30) esta bloqueado, mientras que el acceso SSH a srv-hmi (10.0.20.20) esta permitido. Nmap ha mostrado el puerto 22 como filtered en srv-ca y open en srv-hmi. Despues se ha añadido manualmente una ruta hacia 192.168.99.0/24 utilizando tun0, pero el ping a 192.168.99.1 ha fallado con un 100% de paquetes perdidos. Esto demuestra que configurar una ruta no concede permisos de acceso ni garantiza que exista un camino hasta el destino. El cortafuegos de la pasarela sigue limitando el trafico autorizado.
+
+
+### Parte 6.2 - Comprobar el cifrado de la VPN
+Paso 1 - Comprobar tcpdump
+Maquina: dmz-vpn
+
+<img width="465" height="91" alt="image" src="https://github.com/user-attachments/assets/16941d2b-7e0b-4188-a6a5-25ede1c14db2" />
+
+Paso 2: Capturar el trafico exterior
+
+<img width="652" height="107" alt="image" src="https://github.com/user-attachments/assets/ae591cf0-c231-455a-85b8-d9e2693fe5ff" />
+
+La terminal quedara esperando paquetes.
+
+2. Generar trafico
+Maquina clienye
+
+<img width="527" height="127" alt="image" src="https://github.com/user-attachments/assets/3329ab5b-88bf-4c13-82b6-3a6c7d31f0cf" />
+
+3. Comprobar la captura
+
+<img width="686" height="461" alt="image" src="https://github.com/user-attachments/assets/de4679c4-a52b-4d22-97ee-b907b354e346" />
+
+
+Paso 3: Capturar el trafico dentro del tunel
+sudo tcpdump -i tun0 -n -c 20
+Maquina: Cliente:
+
+<img width="312" height="120" alt="image" src="https://github.com/user-attachments/assets/f537d3d7-f058-4047-aab4-f17f28602898" />
+
+<img width="958" height="470" alt="image" src="https://github.com/user-attachments/assets/0193f8dc-b998-48bb-85cc-f46bc7fbed96" />
+
+## Parte 6.3 - Revocar el certificado
+Revocar el certificado
+
+cd ~/easy-rsa-ca
+./easyrsa revoke tecnico01
+
+./easyrsa gen-crl
+ls pki/revoked/certs_by_serial/
+cat pki/index.txt
+
+<img width="855" height="117" alt="image" src="https://github.com/user-attachments/assets/af84494d-8e3d-4de5-9989-37327e027119" />
+
+
+Paso 2: Comprobar la revocacion
+cd ~/easy-rsa-ca
+
+
+<img width="966" height="88" alt="image" src="https://github.com/user-attachments/assets/929a8782-9225-4bc0-bedf-327d912215d0" />
+
+En la maquina srv-ca se ha revocado el certificado tecnico01 mediante Easy-RSA y se ha generado una nueva lista de revocacion crl.pem. Se ha comprobado que el certificado aparece con estado R en pki/index.txt y que se encuentra almacenado en pki/revoked/certs_by_serial/. Posteriormente se verifica con OpenSSL que la nueva CRL identifica el certificado como revocado.
+
+Paso 3: Copiar la nueva CRL a dmz-vpn
+1. Copiar la CRL
+Maquina: dmz-vpn
+scp srv-ca@10.0.20.30:~/easy-rsa-ca/pki/crl.pem /tmp/crl.pem
+Substituimos la antigua:
+sudo cp /tmp/crl.pem /etc/openvpn/server/crl.pem
+sudo chmod 644 /etc/openvpn/server/crl.pem
+
+2. Comprobar el archivo
+
+<img width="712" height="161" alt="image" src="https://github.com/user-attachments/assets/c571f68a-a6c3-4cd9-9196-08b23869aeb8" />
+
+Paso 4: Comprobar que el certificado revocado no funciona
+Maquina: Cliente
+
+Intentar conectarse otra vez
+cd ~/vpn-torrent
+sudo openvpn --config cliente.conf
+
+<img width="961" height="331" alt="image" src="https://github.com/user-attachments/assets/84b67ee6-4a6a-4896-b307-5b4b761ee745" />
+
+Comprobar el rechazo en el servidor
+
+<img width="963" height="200" alt="image" src="https://github.com/user-attachments/assets/d38150f8-a1ab-46e2-8999-dc00b4054061" />
+
+En la maquina srv-ca se ha revocado el certificado tecnico01 utilizando Easy-RSA y se ha generado una nueva lista de revocacion crl.pem. Se ha comprobado que el certificado aparece con estado R en pki/index.txt y que OpenSSL devuelve el error certificate revoked. Despues se ha copiado la nueva CRL a dmz-vpn y se ha intentado establecer otra conexion desde el Cliente. La pasarela ha rechazado el certificado, mostrando en sus registros VERIFY ERROR: certificate revoked. Esto demuestra que es posible impedir el acceso VPN de un tecnico sin modificar el resto de certificados emitidos.
+
+## Parte 7 - Preguntas de reflexion
+
+1. Un atacante roba tecnico01.key. ¿Que puede hacer y que le falta para entrar?
+
+El atacante tiene la clave privada del tecnico, pero tambien necesita su certificado `tecnico01.crt` y la clave compartida `ta.key` para conectarse a la VPN. Ademas, para entrar por SSH al HMI necesita las credenciales del usuario y el segundo factor, si esta configurado. Como hemos revocado el certificado, ya no puede utilizarlo para conectarse.
+
+2. ¿Por que ca.key no sale nunca de srv-ca? ¿Que podria hacer alguien que la robara?
+
+Porque `ca.key` es la clave privada de la autoridad de certificacion y permite firmar certificados. Si un atacante la robara, podria crear certificados falsos que parecieran validos. Esto pondria en peligro la seguridad de toda la VPN.
+
+3. ¿Que ocurre si la CRL caduca y nadie la renueva?
+
+Si la CRL caduca, OpenVPN puede rechazar las conexiones porque no puede comprobar correctamente si los certificados estan revocados. Esto impediria el acceso incluso a usuarios con certificados validos. Por eso es importante renovar la CRL antes de su caducidad.
+
+4. La ruta del tunel anunciaba toda la LAN. ¿Por que eso no era un problema? ¿Que lo habria convertido en uno?
+
+No era un problema porque el cortafuegos `nftables` solo permitia acceder al HMI mediante SSH y ping. Aunque el Cliente conociera la ruta hacia toda la LAN, no tenia permiso para acceder a otros equipos. Seria un problema si el cortafuegos permitiera cualquier conexion hacia la red interna.
+
+5. Si cae la propia pasarela, ¿que consigue el atacante y que lo frena? Relaciona la respuesta con la DMZ y los flujos de la Practica 1.
+
+El atacante podria controlar la pasarela VPN e intentar acceder a la red interna. La separacion entre DMZ, LAN y zona critica, junto con los cortafuegos, limita los accesos permitidos. Si la pasarela esta comprometida, sus propias reglas ya no son una defensa fiable, por lo que es importante disponer de controles independientes entre zonas.
+
+6. Si firmaras el certificado del tecnico con sign-req server en lugar de sign-req client, ¿que podria hacer ese tecnico que ahora no puede? ¿Que mecanismo de OpenVPN lo impediria?
+
+El tecnico tendria un certificado con permisos de servidor y podria intentar hacerse pasar por una pasarela VPN. Actualmente su certificado solo sirve para autenticarse como cliente. OpenVPN comprueba el uso del certificado mediante `remote-cert-tls server` y `remote-cert-tls client`, evitando que se utilicen certificados con un papel incorrecto.
+
+
+
+
+
+
+
 
 
 
