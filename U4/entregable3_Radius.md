@@ -260,7 +260,13 @@ La conexion debe fallar porque el certificado tecnico03 esta revocado.
 
 <img width="957" height="86" alt="image" src="https://github.com/user-attachments/assets/ec8a7621-ca89-455e-bf32-0f949d031031" />
 
+Se ha revocado el certificado tecnico03 desde srv-ca y se ha generado una nueva lista de revocacion (crl.pem), que posteriormente se ha copiado a dmz-vpn.
 
+Al intentar conectarse desde Cliente utilizando el certificado revocado, OpenVPN ha rechazado la conexion. En los registros del servidor se ha comprobado el error certificate revoked.
+
+El rechazo se produce durante la validacion del certificado, antes de llegar a la autenticacion RADIUS. Por tanto, srv-radius no recibe una nueva peticion de autenticacion de esta conexion.
+
+Esta prueba demuestra que un certificado revocado ya no permite acceder a la VPN, aunque se introduzcan un usuario y una contraseña correctos.
 
 
 
