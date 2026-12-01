@@ -100,7 +100,87 @@ sudo nano /etc/openvpn/server/radiusplugin.cnf
 
 <img width="857" height="336" alt="image" src="https://github.com/user-attachments/assets/5612f036-a5f5-41cb-84d4-818d51ac6313" />
 
+Paso 2 - Proteger el archivo
+sudo chown root:root /etc/openvpn/server/radiusplugin.cnf
+sudo chmod 600 /etc/openvpn/server/radiusplugin.cnf
 
+<img width="632" height="62" alt="image" src="https://github.com/user-attachments/assets/c7f0b608-1d4d-4e62-b295-439e8c65107b" />
+
+En dmz-vpn se ha creado el archivo radiusplugin.cnf para conectar OpenVPN con el servidor FreeRADIUS situado en 10.0.20.40. Se han configurado los puertos UDP 1812 para autenticacion y UDP 1813 para accounting, junto con el secreto compartido entre ambas maquinas. Finalmente, se han establecido permisos restrictivos para proteger el archivo de configuracion.
+
+
+### 2.3 - Modificar server.conf
+Paso 1 - Modificar la configuracion
+
+<img width="827" height="463" alt="image" src="https://github.com/user-attachments/assets/5709b586-7206-4b61-958c-a39c68a1a7c5" />
+
+Reiniciar OpenVPN
+
+<img width="657" height="62" alt="image" src="https://github.com/user-attachments/assets/523bce89-2305-410a-9d50-2b275bec6d95" />
+
+<img width="961" height="63" alt="image" src="https://github.com/user-attachments/assets/567fa362-a46f-4ac3-96e8-d2a72b7082a9" />
+
+### Parte 2.4 - Configurar el Cliente
+Paso 1 - Modificar cliente.conf
+
+<img width="847" height="337" alt="image" src="https://github.com/user-attachments/assets/2052c7df-a162-41e9-8e55-2548e010fe21" />
+
+En la maquina Cliente se ha modificado el archivo cliente.conf para añadir las directivas auth-user-pass y auth-nocache. La primera permite solicitar el usuario y la contraseña al establecer la conexion VPN, mientras que la segunda evita conservar la contraseña en memoria despues de utilizarla. De esta forma se prepara la autenticacion mediante certificado y credenciales RADIUS
+
+Crear el certificado tecnico03
+Paso 1 - Generar una nueva clave y peticion
+
+Maquina: Cliente
+cd ~/easy-rsa
+./easyrsa gen-req tecnico03 nopass
+
+<img width="532" height="112" alt="image" src="https://github.com/user-attachments/assets/d0629106-487d-4ea1-b304-93a1257a6756" />
+
+<img width="700" height="82" alt="image" src="https://github.com/user-attachments/assets/c7b8c182-3d2a-4343-a91b-dcd28ef4d821" />
+
+Paso 2 - Enviar la peticion a srv-ca
+scp ~/easy-rsa/pki/reqs/tecnico03.req srv-ca@10.0.20.30:/tmp/
+
+<img width="580" height="91" alt="image" src="https://github.com/user-attachments/assets/7509cc70-7084-4a1b-a368-9054c1d272fe" />
+
+
+
+### Paso 3 - Firmar el certificado de tecnico03
+
+<img width="681" height="201" alt="image" src="https://github.com/user-attachments/assets/cc7fea9e-4a4f-489e-a3c0-6d2542da0ca4" />
+
+
+Comprobar el certificado
+
+<img width="745" height="60" alt="image" src="https://github.com/user-attachments/assets/32a73190-d1b5-41ac-a9ab-2fcd7bd857f8" />
+
+<img width="841" height="75" alt="image" src="https://github.com/user-attachments/assets/febb187e-da18-42e6-9933-2443befb3a03" />
+
+Paso 4 - Copiar tecnico03.crt al Cliente
+Maquinas encendidas: srv-ca y Cliente.
+
+Copiar el certificado
+scp srv-ca@10.0.20.30:~/easy-rsa-ca/pki/issued/tecnico03.crt ~/vpn-torrent/
+
+Copiar la clave privada
+cp ~/easy-rsa/pki/private/tecnico03.key ~/vpn-torrent/
+chmod 600 ~/vpn-torrent/tecnico03.key
+
+<img width="632" height="207" alt="image" src="https://github.com/user-attachments/assets/4aca21cc-c16e-473e-ab38-26834f27e623" />
+
+Paso 5 - Actualizar cliente.conf
+
+<img width="870" height="341" alt="image" src="https://github.com/user-attachments/assets/95b76076-a476-4645-ac1b-8b8d703fdfa0" />
+
+<img width="841" height="143" alt="image" src="https://github.com/user-attachments/assets/39370295-bdb1-4ec2-9c73-5e7e927cb1db" />
+
+### Comprobar FreeRADIUS
+
+<img width="812" height="533" alt="image" src="https://github.com/user-attachments/assets/61e0e6fa-8da9-482c-b633-292d34a9c287" />
+
+Comprobar la conexion con dmz-vpn
+
+<img width="825" height="472" alt="image" src="https://github.com/user-attachments/assets/cf31bf76-7e6e-4c40-be29-ba8bf551df29" />
 
 
 
