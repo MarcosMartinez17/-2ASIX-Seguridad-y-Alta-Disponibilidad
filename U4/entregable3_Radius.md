@@ -229,5 +229,39 @@ En la captura se observa:
 - Got no response from radius server: falla la autenticación RADIUS.
 - AUTH_FAILED: OpenVPN rechaza la conexión.
 
+## Parte 4 - Accounting: registro de conexiones
+Paso 1 - Comprobar si existen registros
+<img width="640" height="336" alt="image" src="https://github.com/user-attachments/assets/091fcb4a-a5ab-466c-8d9f-7fdb49edf304" />
+
+En FreeRADIUS se generaron correctamente los registros de accounting de la sesion VPN. En el fichero detail aparecio una entrada Start del usuario tecnico01, con la IP de tunel 10.8.0.2, indicando el inicio de la conexion. Mas tarde aparecio la entrada Stop correspondiente, confirmando el cierre normal de la sesio
+
+
+## arte 5 · La última prueba: certificado revocado
+Paso 1 - Revocar el certificado
+
+<img width="612" height="532" alt="image" src="https://github.com/user-attachments/assets/286e8932-aa17-471a-9cdb-73b11e4023d5" />
+
+Paso 2 - Comprobar la revocación
+
+<img width="773" height="85" alt="image" src="https://github.com/user-attachments/assets/9dfbcd2a-86a2-435d-8397-afe6414d47c2" />
+
+Tiene que aparecer una R
+
+<img width="888" height="75" alt="image" src="https://github.com/user-attachments/assets/206ce4b9-6b38-4183-8ff3-d07f3ec83f37" />
+
+Paso 4 - Copiar la CRL a dmz-vpn
+<img width="815" height="97" alt="image" src="https://github.com/user-attachments/assets/e932f9a0-1e7e-4804-89e7-63bc6d92a1e1" />
+
+Paso 5 - Intentar conectar con el certificado revocado
+
+<img width="948" height="177" alt="image" src="https://github.com/user-attachments/assets/2867bf80-a4ba-4794-8d04-f663ca9a349a" />
+
+La conexion debe fallar porque el certificado tecnico03 esta revocado.
+
+<img width="957" height="86" alt="image" src="https://github.com/user-attachments/assets/ec8a7621-ca89-455e-bf32-0f949d031031" />
+
+
+
+
 
 
