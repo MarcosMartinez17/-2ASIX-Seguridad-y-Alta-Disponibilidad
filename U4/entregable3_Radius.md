@@ -184,13 +184,50 @@ Comprobar la conexion con dmz-vpn
 
 
 
+## Parte 3 · Conectar y comprobar
+### Preparar los registros maquina radius
+sudo freeradius -X (modo depuracion)
+
+Máquina: dmz-vpn
+sudo journalctl -fu openvpn-server@server
+Déjala abierta para ver las conexiones y las comprobaciones del certificado y RADIUS.
+
+### Conectar desde Cliente
+cd ~/vpn-torrent
+sudo openvpn --config cliente.conf
+
+<img width="955" height="342" alt="image" src="https://github.com/user-attachments/assets/602be070-762e-4339-851b-79e2088ab66f" />
+
+### 3.2 Casos que deben fallar
+
+Prueba 1: contraseña incorrecta
+
+<img width="957" height="105" alt="image" src="https://github.com/user-attachments/assets/356079e7-bd34-4e3e-a780-13eb37b15d0f" />
 
 
+Prueba 2: usuario inexistente
+<img width="732" height="327" alt="image" src="https://github.com/user-attachments/assets/79e38dff-5c89-4247-a37a-7bc9e44bd451" />
 
+Prueba 3: quitar auth-user-pass
 
+<img width="843" height="330" alt="image" src="https://github.com/user-attachments/assets/a90cc791-c364-474c-8481-d5d17cfce669" />
 
+<img width="946" height="333" alt="image" src="https://github.com/user-attachments/assets/f5432641-39b6-4cb1-a61a-99215bedb9fb" />
 
+Prueba 4: servidor RADIUS apagado
+<img width="960" height="343" alt="image" src="https://github.com/user-attachments/assets/52727dcf-0eaa-4dd7-bdb9-ac284d15b5fa" />
 
+## 3.3 Una sorpresa: ¿quién es quién?
+
+Paso 1 - Comprobar el certificado
+<img width="802" height="355" alt="image" src="https://github.com/user-attachments/assets/a0c47517-bcc7-4293-a50d-b59dd09835ca" />
+
+<img width="958" height="802" alt="image" src="https://github.com/user-attachments/assets/94228ed6-7e0f-41c1-89cc-4f948a8c0dd6" />
+
+En la captura se observa:
+- VERIFY OK: CN=tecnico03: el certificado es válido.
+- Got no response from radius server: falla la autenticación RADIUS.
+- AUTH_FAILED: OpenVPN rechaza la conexión.
 
 
 
